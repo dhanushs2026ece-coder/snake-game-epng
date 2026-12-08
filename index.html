@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d13" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f5f4" media="(prefers-color-scheme: light)">
+  <title>Neon Snake</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --page: #090d13;
+      --panel: #101720;
+      --panel-raised: #141e29;
+      --line: #202c38;
+      --muted: #8d9baa;
+      --text: #edf4f5;
+      --green: #84ffb3;
+      --green-deep: #2de58a;
+      --pink: #ff6d9d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 20px 24px;
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(35, 83, 71, .18), transparent 52%),
+        var(--page);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    button { font: inherit; }
+
+    .shell {
+      width: min(100%, 720px);
+      margin: 0 auto;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgba(132, 255, 179, .25);
+      border-radius: 11px;
+      background: rgba(57, 193, 122, .11);
+      color: var(--green);
+    }
+
+    .brand-mark svg { width: 19px; height: 19px; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green-deep);
+      box-shadow: 0 0 11px rgba(45, 229, 138, .62);
+    }
+
+    .intro { margin-bottom: 22px; }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(25px, 5vw, 32px);
+      font-weight: 680;
+      letter-spacing: -.045em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      min-height: 72px;
+      padding: 13px 15px 11px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(20, 30, 41, .96), rgba(15, 22, 31, .96));
+    }
+
+    .stat-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .075em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 21px;
+      font-weight: 680;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.035em;
+    }
+
+    .stat:first-child .stat-value { color: var(--green); }
+
+    .game-panel {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #263541;
+      border-radius: 16px;
+      background: #0c131a;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .28), 0 1px 0 rgba(255,255,255,.025) inset;
+    }
+
+    .board-head {
+      display: flex;
+      height: 43px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      border-bottom: 1px solid rgba(38, 53, 65, .75);
+      color: #a4b1bd;
+      font-size: 12px;
+    }
+
+    .board-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .board-label svg { width: 14px; height: 14px; color: var(--green); }
+
+    .board-hint {
+      color: #738291;
+      font-size: 11px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 4;
+      background: #0b1218;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(7, 12, 17, .46);
+      text-align: center;
+      transition: opacity .18s ease, visibility .18s ease;
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .overlay-card {
+      width: min(100%, 330px);
+      padding: 25px 24px 23px;
+      border: 1px solid rgba(111, 143, 151, .2);
+      border-radius: 16px;
+      background: rgba(13, 21, 28, .94);
+      box-shadow: 0 16px 48px rgba(0,0,0,.38);
+      backdrop-filter: blur(12px);
+    }
+
+    .overlay-kicker {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .overlay h2 {
+      margin: 0 0 8px;
+      font-size: 23px;
+      letter-spacing: -.035em;
+    }
+
+    .overlay-copy {
+      margin: 0 auto 19px;
+      color: #9aa8b4;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .primary-button {
+      min-height: 42px;
+      padding: 0 19px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: #092116;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+      transition: transform .14s ease, background .14s ease, box-shadow .14s ease;
+      box-shadow: 0 5px 20px rgba(83, 240, 150, .15);
+    }
+
+    .primary-button:hover {
+      transform: translateY(-1px);
+      background: #a1ffc3;
+      box-shadow: 0 7px 24px rgba(83, 240, 150, .23);
+    }
+
+    .primary-button:focus-visible, .icon-button:focus-visible, .dpad button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 2px 0;
+    }
+
+    .keyboard-help {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .keycap {
+      display: inline-grid;
+      min-width: 24px;
+      height: 23px;
+      padding: 0 5px;
+      place-items: center;
+      border: 1px solid #2a3743;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: #121b24;
+      color: #c1ccd5;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .keygroup { display: flex; gap: 4px; }
+
+    .icon-button {
+      display: inline-flex;
+      min-height: 34px;
+      align-items: center;
+      gap: 7px;
+      padding: 0 11px;
+      border: 1px solid #293743;
+      border-radius: 9px;
+      background: #111922;
+      color: #aab7c2;
+      cursor: pointer;
+      font-size: 12px;
+      transition: border-color .14s ease, color .14s ease, background .14s ease;
+    }
+
+    .icon-button:hover:not(:disabled) {
+      border-color: #445b62;
+      background: #16212a;
+      color: var(--text);
+    }
+
+    .icon-button:disabled { cursor: default; opacity: .48; }
+    .icon-button svg { width: 14px; height: 14px; }
+
+    .mobile-controls {
+      display: none;
+      width: 142px;
+      grid-template: repeat(2, 42px) / repeat(3, 42px);
+      justify-content: center;
+      gap: 5px;
+      margin: 15px auto 0;
+    }
+
+    .dpad button {
+      display: grid;
+      place-items: center;
+      border: 1px solid #2b3a43;
+      border-radius: 10px;
+      background: #121b23;
+      color: #a8b7c0;
+      touch-action: manipulation;
+    }
+
+    .dpad button:active { background: #1d2c34; color: var(--green); }
+    .dpad svg { width: 16px; height: 16px; }
+    .dpad .up { grid-area: 1 / 2; }
+    .dpad .left { grid-area: 2 / 1; }
+    .dpad .down { grid-area: 2 / 2; }
+    .dpad .right { grid-area: 2 / 3; }
+
+    .footer {
+      margin-top: 21px;
+      color: #657482;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --page: #f1f5f4;
+        --line: #d7e1df;
+        --muted: #647671;
+        --text: #172521;
+      }
+
+      body {
+        background:
+          radial-gradient(ellipse at 50% -18%, rgba(35, 155, 112, .12), transparent 52%),
+          var(--page);
+      }
+
+      .brand-mark {
+        border-color: rgba(33, 155, 98, .25);
+        background: rgba(57, 193, 122, .12);
+      }
+
+      .stat {
+        background: linear-gradient(145deg, #fff, #f8fbfa);
+        box-shadow: 0 2px 8px rgba(27, 55, 46, .035);
+      }
+
+      .icon-button {
+        border-color: #d1dcda;
+        background: #fff;
+        color: #52635f;
+      }
+
+      .icon-button:hover:not(:disabled) {
+        border-color: #a9bfba;
+        background: #f8fbfa;
+        color: #172521;
+      }
+
+      .keycap {
+        border-color: #ccd9d6;
+        background: #fff;
+        color: #42534f;
+      }
+
+      .footer { color: #71817c; }
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 19px 14px 20px; }
+      .topline { margin-bottom: 21px; }
+      .intro { margin-bottom: 17px; }
+      .stat { min-height: 66px; padding: 11px 10px 9px; }
+      .stat-value { font-size: 19px; }
+      .board-head { height: 39px; padding: 0 12px; }
+      .board-hint { display: none; }
+      .controls { align-items: flex-start; }
+      .keyboard-help { gap: 7px; font-size: 11px; }
+      .mobile-controls { display: grid; }
+      .footer { margin-top: 17px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topline">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 8h7a3 3 0 1 1-3 3V7a3 3 0 1 1 3 3h7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18.5" cy="10" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>Arcade / Snake</span>
+      </div>
+      <div class="status"><span class="status-dot" aria-hidden="true"></span><span id="statusText">Ready to play</span></div>
+    </header>
+
+    <section class="intro" aria-labelledby="pageTitle">
+      <h1 id="pageTitle">Neon Snake</h1>
+      <p class="subtitle">A classic, with a little more glow. Eat, grow, and see how long you can last.</p>
+    </section>
+
+    <section class="scoreboard" aria-label="Game statistics">
+      <div class="stat"><span class="stat-label">Score</span><span class="stat-value" id="score">000</span></div>
+      <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="best">000</span></div>
+      <div class="stat"><span class="stat-label">Speed</span><span class="stat-value"><span id="speed">1</span><span style="font-size:12px;color:#8d9baa;font-weight:550"> / 10</span></span></div>
+    </section>
+
+    <section class="game-panel" aria-label="Snake game">
+      <div class="board-head">
+        <div class="board-label">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h11m-11 3h11m-11 3h11m-8-8v11m4-11v11" stroke="currentColor" stroke-width="1" opacity=".8"/></svg>
+          <span>PLAY FIELD</span>
+        </div>
+        <span class="board-hint">Use arrow keys or WASD to move</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="600" height="480" tabindex="0" role="img" aria-label="Snake game board. Use arrow keys or WASD to move."></canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <p class="overlay-kicker" id="overlayKicker">Ready when you are</p>
+            <h2 id="overlayTitle">Let's play</h2>
+            <p class="overlay-copy" id="overlayCopy">Collect the glowing orbs. Don't run into the walls or yourself.</p>
+            <button class="primary-button" id="startButton" type="button">Start game <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="keyboard-help">
+        <span class="keygroup" aria-hidden="true"><span class="keycap">↑</span><span class="keycap">←</span><span class="keycap">↓</span><span class="keycap">→</span></span>
+        <span>or WASD to move<br><span style="color:#647381">Space to pause</span></span>
+      </div>
+      <button class="icon-button" id="pauseButton" type="button" disabled>
+        <svg id="pauseIcon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>
+        <span id="pauseLabel">Pause</span>
+      </button>
+    </div>
+    <div class="mobile-controls dpad" aria-label="Touch controls">
+      <button class="up" type="button" aria-label="Move up" data-direction="up"><svg viewBox="0 0 16 16" fill="none"><path d="m3 10 5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="left" type="button" aria-label="Move left" data-direction="left"><svg viewBox="0 0 16 16" fill="none"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="down" type="button" aria-label="Move down" data-direction="down"><svg viewBox="0 0 16 16" fill="none"><path d="m3 6 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="right" type="button" aria-label="Move right" data-direction="right"><svg viewBox="0 0 16 16" fill="none"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <footer class="footer">A tiny game for your next little break.</footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const overlayKicker = document.getElementById("overlayKicker");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlayCopy = document.getElementById("overlayCopy");
+      const startButton = document.getElementById("startButton");
+      const pauseButton = document.getElementById("pauseButton");
+      const pauseLabel = document.getElementById("pauseLabel");
+      const scoreDisplay = document.getElementById("score");
+      const bestDisplay = document.getElementById("best");
+      const speedDisplay = document.getElementById("speed");
+      const statusText = document.getElementById("statusText");
+
+      const columns = 25;
+      const rows = 20;
+      const cell = canvas.width / columns;
+      const baseSpeed = 145;
+      const directions = {
+        ArrowUp: { x: 0, y: -1 }, w: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 }, s: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 }, a: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 }, d: { x: 1, y: 0 }
+      };
+      const directionNames = {
+        up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 }, right: { x: 1, y: 0 }
+      };
+
+      let snake;
+      let food;
+      let direction;
+      let nextDirection;
+      let score = 0;
+      let best = Number(localStorage.getItem("neon-snake-best") || 0);
+      let state = "ready";
+      let lastStep = 0;
+      let animationFrame = 0;
+
+      bestDisplay.textContent = formatScore(best);
+
+      function formatScore(value) {
+        return String(value).padStart(3, "0");
+      }
+
+      function resetGame() {
+        snake = [
+          { x: 12, y: 10 },
+          { x: 11, y: 10 },
+          { x: 10, y: 10 },
+          { x: 9, y: 10 }
+        ];
+        direction = { x: 1, y: 0 };
+        nextDirection = { x: 1, y: 0 };
+        score = 0;
+        scoreDisplay.textContent = formatScore(score);
+        speedDisplay.textContent = "1";
+        placeFood();
+        draw();
+      }
+
+      function placeFood() {
+        const emptyCells = [];
+        for (let y = 0; y < rows; y += 1) {
+          for (let x = 0; x < columns; x += 1) {
+            if (!snake.some((segment) => segment.x === x && segment.y === y)) {
+              emptyCells.push({ x, y });
+            }
+          }
+        }
+        food = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0b1218";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "rgba(120, 157, 165, 0.075)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0.5; x <= canvas.width; x += cell) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+        }
+        for (let y = 0.5; y <= canvas.height; y += cell) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+        }
+        ctx.stroke();
+
+        if (food) {
+          const centerX = (food.x + 0.5) * cell;
+          const centerY = (food.y + 0.5) * cell;
+          ctx.save();
+          ctx.shadowColor = "#ff6d9d";
+          ctx.shadowBlur = 17;
+          ctx.fillStyle = "#ff6d9d";
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, cell * 0.29, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffd1df";
+          ctx.beginPath();
+          ctx.arc(centerX - cell * 0.08, centerY - cell * 0.09, cell * 0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        snake.forEach((segment, index) => {
+          const inset = index === 0 ? 2.5 : 3.2;
+          const radius = index === 0 ? 7 : 6;
+          const x = segment.x * cell + inset;
+          const y = segment.y * cell + inset;
+          const size = cell - inset * 2;
+          ctx.save();
+          if (index === 0) {
+            ctx.shadowColor = "rgba(82, 255, 161, .72)";
+            ctx.shadowBlur = 13;
+            ctx.fillStyle = "#a0ffc1";
+          } else {
+            ctx.fillStyle = index < 3 ? "#5af09d" : "#31cb83";
+          }
+          roundedRect(ctx, x, y, size, size, radius);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        if (snake && snake.length) drawEyes();
+      }
+
+      function roundedRect(context, x, y, width, height, radius) {
+        context.beginPath();
+        context.roundRect(x, y, width, height, radius);
+      }
+
+      function drawEyes() {
+        const head = snake[0];
+        const centerX = (head.x + 0.5) * cell;
+        const centerY = (head.y + 0.5) * cell;
+        const forwardX = direction.x * 4.1;
+        const forwardY = direction.y * 4.1;
+        const sideX = direction.y * 3.2;
+        const sideY = -direction.x * 3.2;
+        ctx.fillStyle = "#103523";
+        for (const sign of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(centerX + forwardX + sideX * sign, centerY + forwardY + sideY * sign, 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function startGame() {
+        if (state === "ready" || state === "over") resetGame();
+        state = "playing";
+        overlay.hidden = true;
+        pauseButton.disabled = false;
+        pauseLabel.textContent = "Pause";
+        statusText.textContent = "In progress";
+        lastStep = 0;
+        cancelAnimationFrame(animationFrame);
+        animationFrame = requestAnimationFrame(gameLoop);
+        canvas.focus({ preventScroll: true });
+      }
+
+      function gameLoop(timestamp) {
+        if (state !== "playing") return;
+        if (!lastStep) lastStep = timestamp;
+        const interval = Math.max(62, baseSpeed - Math.floor(score / 5) * 7);
+        if (timestamp - lastStep >= interval) {
+          moveSnake();
+          lastStep = timestamp;
+        }
+        draw();
+        animationFrame = requestAnimationFrame(gameLoop);
+      }
+
+      function moveSnake() {
+        direction = nextDirection;
+        const head = snake[0];
+        const next = { x: head.x + direction.x, y: head.y + direction.y };
+        const eating = next.x === food.x && next.y === food.y;
+        const bodyToCheck = eating ? snake : snake.slice(0, -1);
+
+        if (next.x < 0 || next.x >= columns || next.y < 0 || next.y >= rows ||
+            bodyToCheck.some((segment) => segment.x === next.x && segment.y === next.y)) {
+          endGame();
+          return;
+        }
+
+        snake.unshift(next);
+        if (eating) {
+          score += 1;
+          scoreDisplay.textContent = formatScore(score);
+          if (score > best) {
+            best = score;
+            bestDisplay.textContent = formatScore(best);
+            localStorage.setItem("neon-snake-best", String(best));
+          }
+          speedDisplay.textContent = String(Math.min(10, 1 + Math.floor(score / 5)));
+          placeFood();
+          if (!food) {
+            endGame(true);
+            return;
+          }
+        } else {
+          snake.pop();
+        }
+      }
+
+      function endGame(won = false) {
+        state = "over";
+        pauseButton.disabled = true;
+        statusText.textContent = won ? "Board cleared!" : "Game over";
+        overlayKicker.textContent = won ? "Incredible run" : "Nice try";
+        overlayTitle.textContent = won ? "You cleared the board!" : "Game over";
+        overlayCopy.textContent = won
+          ? `You collected every orb and scored ${score} points.`
+          : `You scored ${score} point${score === 1 ? "" : "s"}. Ready for another round?`;
+        startButton.innerHTML = 'Play again <span aria-hidden="true">→</span>';
+        overlay.hidden = false;
+        draw();
+      }
+
+      function togglePause() {
+        if (state === "playing") {
+          state = "paused";
+          cancelAnimationFrame(animationFrame);
+          overlayKicker.textContent = "Take your time";
+          overlayTitle.textContent = "Paused";
+          overlayCopy.textContent = "Your run is waiting right here.";
+          startButton.innerHTML = 'Resume game <span aria-hidden="true">→</span>';
+          overlay.hidden = false;
+          pauseLabel.textContent = "Resume";
+          statusText.textContent = "Paused";
+        } else if (state === "paused") {
+          state = "playing";
+          overlay.hidden = true;
+          pauseLabel.textContent = "Pause";
+          statusText.textContent = "In progress";
+          lastStep = 0;
+          animationFrame = requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function changeDirection(newDirection) {
+        if (state === "ready" || state === "over") {
+          startGame();
+        }
+        if (state !== "playing") return;
+        if (newDirection.x + nextDirection.x === 0 && newDirection.y + nextDirection.y === 0) return;
+        nextDirection = newDirection;
+      }
+
+      document.addEventListener("keydown", (event) => {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        if (directions[key]) {
+          event.preventDefault();
+          changeDirection(directions[key]);
+        } else if (key === " " || key === "Spacebar") {
+          event.preventDefault();
+          if (state === "ready" || state === "over") startGame();
+          else togglePause();
+        }
+      });
+
+      startButton.addEventListener("click", startGame);
+      pauseButton.addEventListener("click", togglePause);
+      document.querySelectorAll("[data-direction]").forEach((button) => {
+        button.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          changeDirection(directionNames[button.dataset.direction]);
+        });
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state === "playing") togglePause();
+      });
+
+      resetGame();
+    })();
+  </script>
+</body>
+</html>
